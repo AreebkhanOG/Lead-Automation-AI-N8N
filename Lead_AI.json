@@ -1,0 +1,698 @@
+{
+  "name": "Lead/AI",
+  "nodes": [
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C08RVEMP9MF",
+          "mode": "list",
+          "cachedResultName": "new-leads"
+        },
+        "text": "=##############\nNEW LEAD ALERT\n##############\n\nCampaign Name : {{ $('Webhook').item.json.body.campaign_name }}\nEmail : {{ $('Webhook').item.json.body.email }}\nphonenumber: {{ $json.output.phone }}\nCompany Name : {{ $('Webhook').item.json.body.companyName }}\nWebsite: {{ $('Webhook').item.json.body.website }}\nGoogle Profile: {{ $('Webhook').item.json.body.GMB_URL }}\nFirst Name: {{ $('Webhook').item.json.body.firstName }}\nFull Name: {{ $('Webhook').item.json.body.firstName }}\nBusiness Type: {{ $json.body.gmb_categories_singular }}\nReply Text: \"{{ $('Webhook').item.json.body.reply_text_snippet }}\"\nGHL # to call from: {{ $('Nearest Area Code Extractor').item.json.output.code }}\nPhone Number: {{ $json.output.phone_number }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1360,
+        20
+      ],
+      "id": "104ebeec-3bfc-4a40-aa25-454fc502abd7",
+      "name": "Slack",
+      "webhookId": "594232bf-e055-4a58-b4d2-62489738f8a9",
+      "notesInFlow": false,
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "email",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1300,
+        -80
+      ],
+      "id": "",
+      "name": "Webhook",
+      "webhookId": "57cecce1-d6fb-42b2-8e04-cce581e4a3b7"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://rest.gohighlevel.com/v1/pipelines/oaN0nYPRUH8tYEm0uNU4/opportunities/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "o"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={\n\"title\": \"{{ $json.contact.firstName }} Opportunity\",\n\"status\": \"open\",\n\"stageId\": \"a1dfb09a-6357-498b-aafb-9797bce8e1e7\",\n\"contactId\": \"{{ $json.contact.id }}\",\n\"name\": \"{{ $json.contact.firstName }} {{ $json.contact.lastName }}\",\n\"companyName\": \"{{ $json.contact.companyName }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1808,
+        -180
+      ],
+      "id": "b",
+      "name": "Create Opportunity"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://rest.gohighlevel.com/v1/contacts/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer "
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={\n    \"email\": \"{{ $json.items[0].email }}\",\n    \"firstName\": \"{{ $json.items[0].first_name }}\",\n    \"lastName\": \"{{ $json.items[0].last_name }}\",\n    \"country\": \"US\",\n    \"name\": \"{{ $('Webhook').item.json.body.firstName }}\",\n    \"companyName\": \"{{ $('Webhook').item.json.body.companyName }}\",\n    \"website\": \"{{ $('Webhook').item.json.body.website }}\",\n    \"phone\": \"{{ $json.output.phone_number }}\",\n    \"source\": \"Instantly\",\n    \"tags\": [\n        \"warm lead\"\n    ],\n    \"customField\": {\n        \"moxR5cUtCcRFfelIcPgr\": \"{{ $('Nearest Area Code Extractor').item.json.output.code }}\"\n    }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1368,
+        -180
+      ],
+      "id": "8ef5114b-30cd-481f-943d-63997fa8bfd1",
+      "name": "Create Contact"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5cb79db7-af4f-4d2c-9e1a-dd39f791f3f9",
+              "leftValue": "={{ $json.items[0].lt_interest_status }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -640,
+        -80
+      ],
+      "id": "586257be-15f4-47a3-98b6-655a9b3f3e34",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -392,
+        265
+      ],
+      "id": "9739193e-d85f-4d9e-8478-2bfee3c37dba",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "AhezPK0MxTGXulXA",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.1,
+      "position": [
+        1148,
+        -80
+      ],
+      "id": "198911c5-2660-4796-9cb7-51eafbeffbfb",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.instantly.ai/api/v2/leads/list",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": ""
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "contacts",
+              "value": "={{ $json.body.email }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1080,
+        -155
+      ],
+      "id": "107dae26-2596-429d-afed-f9e7ef598aef",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.1,
+      "position": [
+        -860,
+        -80
+      ],
+      "id": "5050c86e-7d49-4600-b5b6-0858f9dc5be3",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d6e04996-4dae-4449-b920-6a7c0f94d684",
+              "name": "contact.id",
+              "value": "={{ $json.contact.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1588,
+        -180
+      ],
+      "id": "2d1672dc-7ca8-4ebe-8e86-ac9e5cf0b07a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5cb79db7-af4f-4d2c-9e1a-dd39f791f3f9",
+              "leftValue": "={{ $json.output.phone_number }}",
+              "rightValue": 1000,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -40,
+        40
+      ],
+      "id": "2c1fd3d4-6c88-4e4a-b83f-c96dbc56285f",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Merge1').item.json.items[0].website }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "accept"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        176,
+        170
+      ],
+      "id": "bedba08c-c090-4bc4-b941-df6741639e41",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        424,
+        390
+      ],
+      "id": "dbe0a7fe-ceba-44c0-8cf1-81649b5eeb9f",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "AhezPK0MxTGXulXA",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n     \"phone_number\": 1234567957,\n\t  \"code\":\"123\"\n  \n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        390
+      ],
+      "id": "06a9c206-b24c-4392-a1f8-a7868b174d46",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        265
+      ],
+      "id": "887802b9-6267-4fc1-a86f-a3691b075abd",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "AhezPK0MxTGXulXA",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n     \"phone_number\": 1234567957,\n\t  \"code\":\"123\"\n  \n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        920,
+        265
+      ],
+      "id": "d61538a2-1f27-4388-b07b-ef28eecde81b",
+      "name": "Structured Output Parser2"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.reply_text_snippet }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Step 1:\n\nExtract the phone number from this email reply. Only return the number in JSON. If no number is present, then extract the \"phone number\" from the available website.\n\nStep 2:\n\n212 – New York City, NY\n213 – Los Angeles, CA\n312 – Chicago, IL\n305 – Miami, FL\n404 – Atlanta, GA\n202 – Washington, D.C.\n713 – Houston, TX\n617 – Boston, MA\n215 – Philadelphia, PA\n206 – Seattle, WA\n214 – Dallas, TX\n602 – Phoenix, AZ\n303 – Denver, CO\n410 – Baltimore, MD\n415 – San Francisco, CA\n704 – Charlotte, NC\n512 – Austin, TX\n702 – Las Vegas, NV\n813 – Tampa, FL\n614 – Columbus, OH\n619 – San Diego, CA\n901 – Memphis, TN\n816 – Kansas City, MO\n504 – New Orleans, LA\n615 – Nashville, TN\n317 – Indianapolis, IN\n801 – Salt Lake City, UT\n414 – Milwaukee, WI\n503 – Portland, OR\n405 – Oklahoma City, OK\n402 – Omaha, NE\n918 – Tulsa, OK\n707 – Santa Rosa/Napa, CA\n209 – Stockton/Modesto, CA\n858 – North San Diego, CA\n651 – Minneapolis–St. Paul, MN\n770 – Atlanta Suburbs, GA\n714 – Orange County, CA\n949 – Irvine, CA\n703 – Northern Virginia/DC Suburbs\n913 – Kansas City, KS\n908 – Central New Jersey\n954 – Fort Lauderdale, FL\n407 – Orlando, FL\n210 – San Antonio, TX\n425 – Bellevue/Eastside Seattle, WA\n480 – Mesa/East Phoenix, AZ\n818 – San Fernando Valley, CA\n\n## For Example:\nIf the number is +13452399207, area code will be 345\nIf a number is 3452399207, then area code will be 345\n\n## Instructions:\n1. Extract the area code from the lead's phone number.\n\n2. Match it to the closest geographic equivalent in my list of purchased area codes.\n   - If an exact match exists, return that.\n   - If not, return the nearest major metro area code from my list that would likely appear local or regionally familiar to the lead.\n\n3. Provide no explanation—only return the selected area code as a number.\n\nOutput will be phone number and area code, with no extra explanation."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        -420,
+        45
+      ],
+      "id": "f0080a1f-9f6b-42bc-a129-7c53aa52ba4b",
+      "name": "Phone Number in Email Checker"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.data }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Step 1:\n\nExtract the phone number from the text. Only return the number in JSON. If no number is present, then extract the \"phone number\" from the available website.\n\nStep 2:\n\n212 – New York City, NY\n213 – Los Angeles, CA\n312 – Chicago, IL\n305 – Miami, FL\n404 – Atlanta, GA\n202 – Washington, D.C.\n713 – Houston, TX\n617 – Boston, MA\n215 – Philadelphia, PA\n206 – Seattle, WA\n214 – Dallas, TX\n602 – Phoenix, AZ\n303 – Denver, CO\n410 – Baltimore, MD\n415 – San Francisco, CA\n704 – Charlotte, NC\n512 – Austin, TX\n702 – Las Vegas, NV\n813 – Tampa, FL\n614 – Columbus, OH\n619 – San Diego, CA\n901 – Memphis, TN\n816 – Kansas City, MO\n504 – New Orleans, LA\n615 – Nashville, TN\n317 – Indianapolis, IN\n801 – Salt Lake City, UT\n414 – Milwaukee, WI\n503 – Portland, OR\n405 – Oklahoma City, OK\n402 – Omaha, NE\n918 – Tulsa, OK\n707 – Santa Rosa/Napa, CA\n209 – Stockton/Modesto, CA\n858 – North San Diego, CA\n651 – Minneapolis–St. Paul, MN\n770 – Atlanta Suburbs, GA\n714 – Orange County, CA\n949 – Irvine, CA\n703 – Northern Virginia/DC Suburbs\n913 – Kansas City, KS\n908 – Central New Jersey\n954 – Fort Lauderdale, FL\n407 – Orlando, FL\n210 – San Antonio, TX\n425 – Bellevue/Eastside Seattle, WA\n480 – Mesa/East Phoenix, AZ\n818 – San Fernando Valley, CA\n\n## For Example:\nIf the number is +13452399207, area code will be 345\nIf a number is 3452399207, then area code will be 345\n\n## Instructions:\n1. Extract the area code from the lead's phone number.\n\n2. Match it to the closest geographic equivalent in my list of purchased area codes.\n   - If an exact match exists, return that.\n   - If not, return the nearest major metro area code from my list that would likely appear local or regionally familiar to the lead.\n\n3. Provide no explanation—only return the selected area code as a number.\n\nOutput will be phone number and area code, with no extra explanation."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        396,
+        170
+      ],
+      "id": "27df69f9-1bcb-4d2f-9d53-3ca30071f4d8",
+      "name": "Phone Number on Website Checker"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.output.phone_number }} or {{ $json.output.phone_number }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are helping match the most local-looking area code to a U.S. business phone number we received from a lead: \n\nI have purchased the following U.S. area codes to use for outbound calls to our leads:\n\n617 – Boston, Massachusetts\n214 – Dallas, Texas\n602 – Phoenix, Arizona\n410 – Baltimore, Maryland\n213 – Los Angeles, California\n312 – Chicago, Illinois\n404 – Atlanta, Georgia\n202 – Washington, D.C.\n713 – Houston, Texas\n617 – Boston, Massachusetts\n215 – Philadelphia, Pennsylvania\n\n## For Example:\nIf the number is +13452399207, area code will be 345\nIf a number is 3452399207, then area code will be 345\n\n## Instructions:\n1. Extract the area code from {{ $json.output.phone_number }} or {{ $json.output.phone_number }}.\n\n2. Match it to the closest geographic equivalent in my list of purchased area codes.\n   - If an exact match exists, return that.\n   - If not, return the nearest major metro area code from my list that would likely appear local or regionally familiar to the lead.\n\n3. Provide no explanation—only return the selected area code as a number.\n\nOutput will be phone number and area code, with no extra explanation."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        780,
+        40
+      ],
+      "id": "a8cf8f99-efbd-47c8-999a-08a25d323b9b",
+      "name": "Nearest Area Code Extractor"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n     \"phone_number\": 1234567957,\n\t  \"code\":\"123\"\n  \n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        -220,
+        280
+      ],
+      "id": "8ba547d6-d8e3-43d7-bc10-ae79a1ed2781",
+      "name": "Structured Output Parser"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Create Contact": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack": {
+      "main": [
+        []
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Phone Number in Email Checker",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Phone Number in Email Checker",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Create Contact",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Opportunity": {
+      "main": [
+        []
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Create Opportunity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Nearest Area Code Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Phone Number on Website Checker",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Phone Number on Website Checker",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Phone Number on Website Checker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Nearest Area Code Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser2": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Nearest Area Code Extractor",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phone Number in Email Checker": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phone Number on Website Checker": {
+      "main": [
+        [
+          {
+            "node": "Nearest Area Code Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nearest Area Code Extractor": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Phone Number in Email Checker",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "29a1e780-c278-45ca-a82f-1f20592e52d8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "190c99f0b48df96620c7301e697443ce71854eb91b6d9ba11e822ce98c74453f"
+  },
+  "id": "RehvVVLhfhjKyMQq",
+  "tags": []
+}
